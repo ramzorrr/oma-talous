@@ -1,0 +1,13 @@
+{
+  "name": "oma-talous",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Personal budget app for the phone, built on Google Sheets and Apps Script",
+  "scripts": {
+    "build": "node demo/build.js",
+    "test": "node --test test/code.test.js",
+    "test:ui": "npm run build && node --test test/ui.test.js"
+  },
+  "engines": { "node": ">=22" },
+  "devDependencies": { "playwright": "^1.50.0" }
+}

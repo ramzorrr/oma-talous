@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+  /* Keltainen kenttä täytetään itse, sininen on otsikko. */
+  :root {
+    color-scheme: light;
+    --sininen: #1f4467;
+    --vaalea: #dde6f2;
+    --viiva: #c3cfde;
+    --keltainen: #fff0c2;
+    --keltareuna: #c79a1b;
+    --vihrea: #1d6f47;
+    --punainen: #ab2a20;
+    --haalea: #50647a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: #fff; color: var(--sininen);
+    font: 400 17px/1.4 "Hanken Grotesk", system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; touch-action: manipulation; }
+  :focus-visible { outline: 3px solid var(--keltareuna); outline-offset: 2px; }
+  main { max-width: 480px; margin: 0 auto; padding: 0 16px 92px; }
+
+  .kuukausi {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--sininen); color: #fff; margin: 0 -16px; padding: 4px;
+  }
+  .kuukausi.vain { justify-content: center; min-height: 56px; }
+  .kuukausi button { width: 48px; height: 48px; border: 0; background: none; color: inherit; }
+  .kuukausi button:disabled { opacity: .3; }
+  .kuukausi svg { width: 22px; height: 22px; display: block; margin: auto; }
+  .kuukausi h1 { margin: 0; font-size: 19px; font-weight: 600; }
+
+  .ilmoitus { margin: 0 -16px; padding: 10px 16px; background: var(--vaalea); font-size: 15px; }
+
+  .summa {
+    display: flex; align-items: baseline; gap: 8px; margin: 16px 0 0; padding: 6px 16px 8px;
+    background: var(--keltainen); border-bottom: 3px solid var(--keltareuna);
+  }
+  .summa input {
+    flex: 1; min-width: 0; width: 100%; border: 0; background: none; padding: 0; text-align: right;
+    font-size: 52px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; outline: none;
+  }
+  .summa input::placeholder { color: #bba564; }
+  .summa span { font-size: 28px; font-weight: 600; }
+  .summa.miinus input, .summa.miinus span { color: var(--vihrea); }
+
+  .palautus { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-height: 48px; }
+  .palautus input { width: 22px; height: 22px; margin: 0; accent-color: var(--vihrea); }
+
+  .kategoriat { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kategoriat button {
+    min-height: 52px; padding: 6px 12px; text-align: left; font-weight: 600; line-height: 1.2;
+    border: 1px solid var(--viiva); border-radius: 4px; background: #fff; overflow-wrap: anywhere;
+  }
+  .kategoriat button[aria-pressed="true"] { background: var(--sininen); border-color: var(--sininen); color: #fff; }
+  .kategoriat .muut { border-style: dashed; font-weight: 400; color: var(--haalea); }
+
+  .budjetti { min-height: 58px; padding: 12px 0 4px; }
+  .budjetti p { margin: 0 0 6px; }
+  .budjetti .yli { color: var(--punainen); font-weight: 600; }
+  .palkki { height: 8px; background: var(--vaalea); overflow: hidden; }
+  .palkki i { display: block; height: 100%; background: var(--sininen); }
+  .palkki i.yli { background: var(--punainen); }
+
+  .selite {
+    width: 100%; height: 52px; margin: 8px 0 0; padding: 0 14px; border: 0; border-radius: 0;
+    background: var(--keltainen); border-bottom: 2px solid var(--keltareuna);
+  }
+  .selite::placeholder { color: #7d6c33; }
+  .selite:focus-visible { outline-offset: -3px; }
+
+  .tallenna { position: sticky; bottom: 64px; padding: 12px 0; background: #fff; }
+  .tallenna button, .iso {
+    width: 100%; min-height: 58px; border: 0; border-radius: 4px; font-size: 19px; font-weight: 700;
+    background: var(--vihrea); color: #fff;
+  }
+  .tallenna button:disabled, .iso:disabled { background: var(--vaalea); color: var(--haalea); font-weight: 600; cursor: default; }
+
+  .viesti { margin: 0 0 12px; padding: 12px 14px; border-left: 4px solid var(--vihrea); background: #e6f2eb; }
+  .viesti.virhe { border-color: var(--punainen); background: #fbeae8; }
+
+  h2 { font-size: 17px; font-weight: 700; margin: 16px 0 0; padding-bottom: 6px; border-bottom: 2px solid var(--sininen); }
+  .lista { list-style: none; margin: 0; padding: 0; }
+  .lista li {
+    display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid var(--vaalea);
+  }
+  .lista b { font-weight: 600; }
+  .lista small { display: block; font-size: 15px; color: var(--haalea); overflow-wrap: anywhere; }
+  .lista .plus { color: var(--vihrea); }
+  .lista button {
+    grid-column: 1 / -1; justify-self: start; min-height: 44px; padding: 0; border: 0; background: none;
+    text-decoration: underline; text-underline-offset: 3px;
+  }
+  .tyhja { margin: 10px 0; color: var(--haalea); }
+
+  .taulu { width: 100%; border-collapse: collapse; margin: 14px 0 4px; }
+  .taulu th { font-weight: 400; color: var(--haalea); font-size: 15px; text-align: right; padding: 0 0 4px; }
+  .taulu td { padding: 7px 0; text-align: right; border-top: 1px solid var(--vaalea); }
+  .taulu td:first-child, .taulu th:first-child { text-align: left; }
+  .taulu td:last-child:nth-child(3) { color: var(--haalea); }
+  .taulu .summarivi td { border-top: 2px solid var(--sininen); font-weight: 700; font-size: 19px; }
+  .taulu .summarivi td:nth-child(3) { font-weight: 400; font-size: 17px; }
+  .yli { color: var(--punainen); }
+
+  .rivit { list-style: none; margin: 0; padding: 0; }
+  .rivit > li { border-bottom: 1px solid var(--vaalea); }
+  .rivi {
+    display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; width: 100%; padding: 12px 0;
+    border: 0; background: none; text-align: left; align-items: baseline;
+  }
+  .rivi b { font-weight: 600; }
+  .rivi > :nth-child(2), .rivi > :nth-child(4) { text-align: right; }
+  .rivi small { font-size: 15px; color: var(--haalea); }
+  .rivi small.yli { color: var(--punainen); font-weight: 600; }
+  .rivi .palkki, .rivi .koko { grid-column: 1 / -1; text-align: left; }
+  .erittely { margin: 0 0 12px; padding: 4px 12px; list-style: none; background: #f2f5fa; }
+  .erittely li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; }
+  .erittely span:first-child { overflow-wrap: anywhere; }
+  .huomio { margin: 10px 0; font-size: 15px; color: var(--haalea); }
+
+  .kuut { list-style: none; margin: 8px 0 0; padding: 0; }
+  .kuut button {
+    display: grid; grid-template-columns: 58px 1fr 92px; gap: 10px; align-items: center; width: 100%;
+    min-height: 40px; padding: 0; border: 0; background: none; text-align: left;
+  }
+  .kuut span:last-child { text-align: right; }
+  .kuut .tuleva { color: var(--haalea); }
+  .kaksi { position: relative; height: 16px; }
+  .kaksi i { position: absolute; left: 0; top: 0; height: 100%; background: var(--vaalea); }
+  .kaksi i + i { top: 4px; height: 8px; background: var(--sininen); }
+  .kaksi i.yli { background: var(--punainen); }
+
+  .netto { margin: 14px 0 0; font-size: 40px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
+  .kaavio { display: block; width: 100%; height: auto; margin: 12px 0 0; }
+  .kaavio text { font: 400 12px "Hanken Grotesk", system-ui, sans-serif; fill: var(--haalea); }
+  .selitys { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 4px 0 8px; font-size: 15px; color: var(--haalea); }
+  .selitys span::before { content: ""; display: inline-block; width: 18px; margin-right: 6px; vertical-align: middle; border-top: 3px solid var(--sininen); }
+  .selitys .katko::before { border-top: 3px dashed #7f9bbb; }
+  .selitys .raja::before { border-top: 2px solid var(--keltareuna); }
+
+  #s-viesti { margin: 12px 0 0; }
+  .iso { margin: 14px 0 0; min-height: 52px; font-size: 17px; }
+  .teksti { min-height: 44px; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
+  .saldot { margin: 14px 0 0; padding: 14px; border: 1px solid var(--viiva); }
+  .saldot p { margin: 0 0 8px; }
+  .saldot label { display: grid; grid-template-columns: 1fr 150px; gap: 12px; align-items: center; margin: 8px 0 0; }
+  .saldot input, .saldot select {
+    width: 100%; height: 48px; padding: 0 12px; border: 0; border-bottom: 2px solid var(--keltareuna); border-radius: 0;
+    background: var(--keltainen); text-align: right; font: inherit; color: inherit;
+  }
+  .saldot select { text-align: left; }
+  .saldot input::placeholder { color: #8d7a3b; }
+
+  nav { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--viiva); }
+  nav div { display: grid; grid-template-columns: repeat(5, 1fr); max-width: 480px; margin: 0 auto; }
+  nav button { min-height: 64px; padding: 8px 0 6px; border: 0; border-top: 3px solid transparent; background: none; font-size: 13px; color: var(--haalea); }
+  nav button[aria-current="page"] { border-top-color: var(--sininen); color: var(--sininen); font-weight: 700; }
+  nav svg { display: block; width: 24px; height: 24px; margin: 0 auto 2px; fill: none; stroke: currentColor; stroke-width: 2; }
+
+  .lista .rivi { grid-column: 1 / -1; }
+  .lista li { display: block; padding: 0; }
+  .lista .rivi { text-decoration: none; min-height: 44px; padding: 9px 0; }
+  .piilossa { color: var(--haalea); }
+  .muokkaus { display: flex; justify-content: space-between; align-items: center; margin: 12px 0 0; padding: 4px 14px; background: var(--vaalea); }
+  .editori { margin: 0 0 14px; padding: 4px 14px 14px; background: #f2f5fa; }
+  .editori label { display: grid; grid-template-columns: 1fr 172px; gap: 12px; align-items: center; margin: 10px 0 0; }
+  .editori label.ruutu { grid-template-columns: 26px 1fr; min-height: 44px; }
+  .editori input, .editori select {
+    width: 100%; height: 48px; padding: 0 12px; border: 0; border-bottom: 2px solid var(--keltareuna); border-radius: 0;
+    background: var(--keltainen); font: inherit; color: inherit;
+  }
+  .editori input[inputmode] { text-align: right; }
+  .editori .ruutu input { width: 22px; height: 22px; margin: 0; accent-color: var(--sininen); }
+  .kuusummat { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  .kuusummat label { grid-template-columns: 58px 1fr; gap: 6px; }
+  .kuusummat input { padding: 0 8px; }
+  @media (max-width: 359px) { .kuusummat { grid-template-columns: 1fr; } }
+  .toiminnot { display: flex; flex-wrap: wrap; gap: 0 22px; margin: 8px 0 0; }
+  .teksti.vaara { color: var(--punainen); }
+  .lisaa { width: 100%; min-height: 52px; margin: 12px 0 0; border: 1px dashed var(--viiva); border-radius: 4px; background: none; font-weight: 600; }
+  .alku { margin: 16px 0 0; padding: 14px; background: var(--vaalea); }
+  .alku p { margin: 0 0 8px; }
+  .ohje { margin: 14px 0 0; border-top: 1px solid var(--viiva); border-bottom: 1px solid var(--viiva); }
+  .ohje.toinen { margin-top: 0; border-top: 0; }
+  .ohje a { color: inherit; }
+  .ohje summary { padding: 13px 0; font-weight: 600; cursor: pointer; }
+  .ohje dl { margin: 0 0 14px; }
+  .ohje dt { font-weight: 600; }
+  .ohje dd { margin: 0 0 10px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="kuukausi" id="ylapalkki">
+    <button type="button" id="edellinen" aria-label="Edellinen kuukausi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h1 id="kuukausi" aria-live="polite"></h1>
+    <button type="button" id="seuraava" aria-label="Seuraava kuukausi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <p class="ilmoitus" id="ilmoitus" hidden></p>
+
+  <section id="n-kirjaa">
+  <div class="alku" id="alku" hidden>
+    <p>Nimeä kategoriat ja tilit omiksesi ja lisää budjetti. Voit myös kirjata heti.</p>
+    <button type="button" class="teksti" id="alkuun">Avaa asetukset</button>
+  </div>
+  <form id="lomake" autocomplete="off">
+    <div class="muokkaus" id="muokkaus" hidden><b>Muokkaat vanhaa kirjausta</b><button type="button" class="teksti" id="m-peruuta">Peruuta</button></div>
+    <label class="summa" id="summakentta">
+      <input id="summa" inputmode="decimal" enterkeyhint="done" placeholder="0,00" aria-label="Summa euroina">
+      <span aria-hidden="true">€</span>
+    </label>
+    <label class="palautus"><input type="checkbox" id="palautus"> Palautus tai hyvitys</label>
+
+    <div class="kategoriat" id="kategoriat" role="group" aria-label="Kategoria"></div>
+    <div class="budjetti" id="budjetti" aria-live="polite"></div>
+
+    <input class="selite" id="selite" list="ehdotukset" maxlength="200" enterkeyhint="done" placeholder="Selite, esim. kaupan nimi" aria-label="Selite">
+    <datalist id="ehdotukset"></datalist>
+
+    <div class="tallenna"><button id="tallenna" disabled></button></div>
+  </form>
+  <div id="m-poista"></div>
+
+  <details class="ohje" id="ohje">
+    <summary>Miten tämä kirjataan?</summary>
+    <dl>
+      <dt>Tavallinen ostos</dt><dd>Kirjoita summa, valitse kategoria ja tallenna. Kuukausi vaihtuu yläreunan nuolista.</dd>
+      <dt>Palautus tai hyvitys</dt><dd>Rastita Palautus ja valitse sama kategoria kuin ostoksessa.</dd>
+      <dt>Luottokorttiostos</dt><dd>Kirjaa ostos heti. Älä kirjaa luottokorttilaskun maksua, muuten sama kulu tulee kahdesti.</dd>
+      <dt>Siirto omaan säästöön tai rahastoon</dt><dd>Valitse säästökategoria. Siirto ei ole meno, koska raha on yhä sinun.</dd>
+      <dt>Lainan lyhennys</dt><dd>Valitse säästökategoria, koska velkasi pienenee. Korko ja kulut ovat menoja.</dd>
+      <dt>Yhteinen lasku</dt><dd>Kirjaa vain oma osuutesi.</dd>
+      <dt>Virhe kirjauksessa</dt><dd>Paina kirjausta listassa. Voit muuttaa sitä tai poistaa sen.</dd>
+    </dl>
+  </details>
+  <details class="ohje toinen" id="kysy">
+    <summary>Kysy Geminiltä</summary>
+    <form class="editori" id="gemini" autocomplete="off">
+      <label class="ruutu"><input type="checkbox" id="g-luvut"> Liitä mukaan omat lukuni</label>
+      <p id="g-selitys"></p>
+      <input id="g-kysymys" maxlength="300" aria-label="Kysymys Geminille" required>
+      <button class="iso">Kopioi kysymys ja avaa Gemini</button>
+      <p id="g-viesti" role="status" hidden></p>
+    </form>
+    <p>Tietokoneella voit käyttää myös Sheetsin omaa Geminiä, joka näkee koko taulukon. <a id="g-taulukko" target="_blank" rel="noopener">Avaa taulukko</a> ja paina oikean yläkulman tähteä. Google voi rajoittaa käyttöä ilman maksullista tilausta.</p>
+  </details>
+
+  <p class="viesti" id="viesti" role="status" hidden></p>
+  <h2>Viimeiset kirjaukset</h2>
+  <ul class="lista" id="lista"></ul>
+  </section>
+
+  <section id="n-kuukausi" hidden></section>
+  <section id="n-vuosi" hidden></section>
+
+  <section id="n-varat" hidden>
+    <div id="varat-alku"></div>
+    <button type="button" class="iso" id="avaaSaldot">Päivitä kuun lopun saldot</button>
+    <form class="saldot" id="saldot" autocomplete="off" hidden>
+      <p>Katso saldot kuun viimeisenä päivänä. Velat kirjoitetaan ilman miinusmerkkiä.</p>
+      <label>Kuukausi <select id="s-kuukausi"></select></label>
+      <div id="s-kentat"></div>
+      <button class="iso" id="s-tallenna">Tallenna saldot</button>
+      <button type="button" class="teksti" id="s-sulje">Sulje tallentamatta</button>
+    </form>
+    <p class="viesti" id="s-viesti" role="status" hidden></p>
+    <button type="button" class="teksti" id="s-kumoa" hidden>Kumoa saldojen tallennus</button>
+    <div id="varat-loppu"></div>
+  </section>
+
+  <section id="n-asetukset" hidden></section>
+</main>
+
+<nav aria-label="Näkymät"><div>
+  <button type="button" data-n="kirjaa"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Kirjaa</button>
+  <button type="button" data-n="kuukausi"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h11M4 17h6"/></svg>Kuukausi</button>
+  <button type="button" data-n="vuosi"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>Vuosi</button>
+  <button type="button" data-n="varat"><svg viewBox="0 0 24 24"><path d="M3 18l6-6 4 3 8-9"/></svg>Varat</button>
+  <button type="button" data-n="asetukset"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg>Asetukset</button>
+</div></nav>
+
+<script>
+  var tiedot = <?!= alku ?>;
+  var KUUT = ['Tammikuu', 'Helmikuu', 'Maaliskuu', 'Huhtikuu', 'Toukokuu', 'Kesäkuu', 'Heinäkuu',
+              'Elokuu', 'Syyskuu', 'Lokakuu', 'Marraskuu', 'Joulukuu'];
+  var NAKYMAT = ['kirjaa', 'kuukausi', 'vuosi', 'varat', 'asetukset'];
+  var el = function (id) { return document.getElementById(id); };
+  var euro = new Intl.NumberFormat('fi-FI', { style: 'currency', currency: 'EUR' });
+  var euro0 = new Intl.NumberFormat('fi-FI', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  var pros = new Intl.NumberFormat('fi-FI', { style: 'percent', maximumFractionDigits: 0 });
+  var tila = { nakyma: 'kirjaa', auki: null, kumoa: null, editori: null, ilmoitus: null, muokattava: null, kuukausi: 1, kategoria: null, kaikki: false, kesken: false, tunnus: uusiTunnus() };
+
+  if (tiedot.nyt.vuosi === tiedot.vuosi) tila.kuukausi = tiedot.nyt.kuukausi;
+  else if (tiedot.nyt.vuosi > tiedot.vuosi) tila.kuukausi = 12;
+
+  function uusiTunnus() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+  // Sama sääntö kuin Koodi.gs:n lueSumma-funktiossa.
+  function lueSumma(teksti) {
+    var t = String(teksti).replace(/[\s\u00a0\u202f€]/g, '').replace(/\u2212/g, '-');
+    if (/^-?\d{1,3}(\.\d{3})+,\d{1,2}$/.test(t)) t = t.replace(/\./g, '');
+    else if (/^-?\d{1,3}(,\d{3})+\.\d{1,2}$/.test(t)) t = t.replace(/,/g, '');
+    t = t.replace(',', '.');
+    if (!/^-?\d{1,8}(\.\d{0,2})?$/.test(t)) return null;
+    return Math.round(Number(t) * 100) / 100;
+  }
+  function muoto(x) { return x.toFixed(2).replace('.', ','); }
+
+  // Luo elementin: h('p', { luokka: 'huomio' }, 'teksti', toinenElementti)
+  function h(nimi, maareet) {
+    var e = document.createElement(nimi);
+    Object.keys(maareet || {}).forEach(function (a) {
+      if (a.slice(0, 2) === 'on') e[a] = maareet[a];
+      else if (a === 'leveys') e.style.width = Math.max(0, Math.min(100, maareet[a])) + '%';
+      else if (maareet[a] != null && maareet[a] !== false) e.setAttribute(a === 'luokka' ? 'class' : a, maareet[a] === true ? '' : maareet[a]);
+    });
+    [].slice.call(arguments, 2).forEach(function lisaa(k) {
+      if (Array.isArray(k)) k.forEach(lisaa);
+      else if (k != null && k !== '') e.append(k);
+    });
+    return e;
+  }
+
+  /* ---------- Laskenta ---------- */
+
+  function summaa(lista) { return Math.round(lista.reduce(function (a, b) { return a + b; }, 0) * 100) / 100; }
+
+  // Taulukkoon käsin kirjoitettu tuntematon kategoria lasketaan menoksi, jotta mikään ei katoa.
+  function kategoriat(tyyppi) {
+    var omat = tiedot.kategoriat.slice(), nimet = omat.map(function (k) { return k.nimi; });
+    tiedot.tapahtumat.forEach(function (t) {
+      if (nimet.indexOf(t[2]) < 0) { nimet.push(t[2]); omat.push({ nimi: t[2], tyyppi: 'Meno', nakyy: false, budjetti: KUUT.map(function () { return 0; }) }); }
+    });
+    return tyyppi ? omat.filter(function (k) { return k.tyyppi === tyyppi; }) : omat;
+  }
+  function kuunTapahtumat(nimi, kk) { return tiedot.tapahtumat.filter(function (t) { return t[1] === kk && t[2] === nimi; }); }
+  function kirjattu(nimi, kk) { return summaa(kuunTapahtumat(nimi, kk).map(function (t) { return t[3]; })); }
+  function toteuma(tyyppi, kk) { return summaa(kategoriat(tyyppi).map(function (k) { return kirjattu(k.nimi, kk); })); }
+  function budjetti(tyyppi, kk) { return summaa(kategoriat(tyyppi).map(function (k) { return k.budjetti[kk - 1]; })); }
+  function kuittain(f, tyyppi) { return KUUT.map(function (x, i) { return f(tyyppi, i + 1); }); }
+  function onBudjetti() { return tiedot.kategoriat.some(function (k) { return summaa(k.budjetti) > 0; }); }
+  function onKirjauksia(kk) { return tiedot.tapahtumat.some(function (t) { return t[1] === kk; }); }
+
+  // Tilin saldo kuun lopussa. Jos kuukautta ei ole päivitetty, käytetään viimeisintä tiedossa olevaa.
+  function saldo(tili, i) {
+    for (; i >= 0; i--) if (tili.saldot[i] !== null) return tili.saldot[i];
+    return tili.alku;
+  }
+  function viimeisinKuu() {
+    var v = -1;
+    tiedot.tilit.forEach(function (t) { t.saldot.forEach(function (s, i) { if (s !== null && i > v) v = i; }); });
+    return v;
+  }
+  function netto(i) { return summaa(tiedot.tilit.map(function (t) { return (t.velka ? -1 : 1) * saldo(t, i); })); }
+  function saastoaste() {
+    var tulot = summaa(kuittain(toteuma, 'Tulo'));
+    return tulot > 0 ? (tulot - summaa(kuittain(toteuma, 'Meno'))) / tulot : null;
+  }
+
+  /* ---------- Yhteiset ---------- */
+
+  function piirra() {
+    var kuukausittain = tila.nakyma === 'kirjaa' || tila.nakyma === 'kuukausi';
+    el('kuukausi').textContent = kuukausittain ? KUUT[tila.kuukausi - 1] + ' ' + tiedot.vuosi
+      : { vuosi: 'Vuosi ' + tiedot.vuosi, varat: 'Varat ja tavoitteet', asetukset: 'Asetukset' }[tila.nakyma];
+    el('ylapalkki').classList.toggle('vain', !kuukausittain);
+    el('edellinen').hidden = el('seuraava').hidden = !kuukausittain;
+    el('edellinen').disabled = tila.kuukausi === 1;
+    el('seuraava').disabled = tila.kuukausi === 12;
+    NAKYMAT.forEach(function (n) {
+      el('n-' + n).hidden = n !== tila.nakyma;
+      var b = document.querySelector('nav [data-n=' + n + ']');
+      if (n === tila.nakyma) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    var eriVuosi = tila.nakyma === 'kirjaa' && tiedot.nyt.vuosi !== tiedot.vuosi;
+    el('ilmoitus').hidden = !eriVuosi;
+    if (eriVuosi) el('ilmoitus').textContent = 'Kirjaukset menevät vuodelle ' + tiedot.vuosi + '. Vuoden voi vaihtaa asetuksista.';
+    ({ kirjaa: piirraKirjaa, kuukausi: piirraKuukausi, vuosi: piirraVuosi, varat: piirraVarat, asetukset: piirraAsetukset })[tila.nakyma]();
+  }
+
+  function vaihda(nakyma) {
+    if (tila.muokattava) lopetaMuokkaus();
+    tila.nakyma = nakyma; tila.auki = tila.editori = tila.ilmoitus = null; viesti('');
+    piirra(); window.scrollTo(0, 0);
+  }
+
+  function virheTeksti(e) {
+    var t = String((e && e.message) || e || '').replace(/^(Exception|Error): /, '');
+    return /network|NetworkError|timed out|offline/i.test(t) || !navigator.onLine
+      ? 'Ei yhteyttä. Tiedot ovat yhä lomakkeella. Yritä uudelleen, kun netti toimii.' : t || 'Tallennus ei onnistunut. Yritä uudelleen.';
+  }
+
+  function kutsu(funktio, arvot, valmis, virhe) {
+    if (tila.kesken) return;
+    tila.kesken = true;
+    var ajo = google.script.run
+      .withSuccessHandler(function (v) { tila.kesken = false; tiedot = v.tiedot; valmis(v); })
+      .withFailureHandler(function (e) { tila.kesken = false; virhe(virheTeksti(e)); });
+    ajo[funktio].apply(ajo, arvot);
+  }
+
+  // Poisto vaatii kaksi painallusta.
+  function poistonappi(teksti, tee) {
+    var varma = false;
+    return h('button', { type: 'button', luokka: 'teksti vaara', onclick: function (e) {
+      if (varma) { e.target.textContent = 'Poistetaan…'; tee(); } else { varma = true; e.target.textContent = 'Poista painamalla uudelleen'; }
+    } }, teksti);
+  }
+
+  /* ---------- Kirjaa ---------- */
+
+  function summaNyt() {
+    var s = lueSumma(el('summa').value);
+    if (!s) return null;
+    return el('palautus').checked ? -Math.abs(s) : s;
+  }
+
+  function piirraKirjaa() {
+    el('alku').hidden = onBudjetti() || tiedot.tapahtumat.length > 0;
+    el('muokkaus').hidden = !tila.muokattava;
+    el('m-poista').textContent = '';
+    if (tila.muokattava) el('m-poista').append(poistonappi('Poista kirjaus', function () {
+      kutsu('poistaKirjaus', [tila.muokattava], function () { lopetaMuokkaus(); piirra(); viesti('Kirjaus on poistettu.'); }, function (t) { piirra(); viesti(t, true); });
+    }));
+    piirraKategoriat(); piirraBudjetti(); piirraNappi();
+    var viimeiset = tiedot.tapahtumat.slice(-8).reverse();
+    el('lista').textContent = '';
+    if (viimeiset.length) viimeiset.forEach(function (t) { el('lista').append(h('li', {}, tapahtumaRivi(t, true))); });
+    else el('lista').append(h('li', { luokka: 'tyhja' }, 'Ensimmäinen kirjauksesi näkyy tässä.'));
+  }
+
+  function tapahtumaRivi(t, kategorialla) {
+    return h('button', { type: 'button', luokka: 'rivi', onclick: function () { muokkaa(t); } },
+      h('b', {}, kategorialla ? t[2] : t[4] || 'Ei selitettä'), h('b', {}, euro.format(t[3])),
+      kategorialla ? h('small', { luokka: 'koko' }, (KUUT[t[1] - 1] || 'Kuukausi puuttuu') + (t[4] ? ', ' + t[4] : '')) : '');
+  }
+
+  function piirraKategoriat() {
+    var nakyvat = kategoriat().filter(function (k) { return k.nakyy || k.nimi === tila.kategoria; }).map(function (k) { return k.nimi; });
+    var nimet = tila.kaikki || nakyvat.length <= 8 ? nakyvat : nakyvat.slice(0, 7);
+    if (tila.kategoria && nimet.indexOf(tila.kategoria) < 0) nimet.push(tila.kategoria);
+    var laatikko = el('kategoriat');
+    laatikko.textContent = '';
+    nimet.forEach(function (n) {
+      laatikko.append(h('button', { type: 'button', 'aria-pressed': String(n === tila.kategoria), onclick: function () {
+        tila.kategoria = tila.kategoria === n ? null : n; tila.kaikki = false; piirraKategoriat(); piirraBudjetti(); piirraNappi();
+      } }, n));
+    });
+    if (nakyvat.length > 8) laatikko.append(h('button', { type: 'button', luokka: 'muut', onclick: function () { tila.kaikki = !tila.kaikki; piirraKategoriat(); } },
+      tila.kaikki ? 'Näytä vähemmän' : 'Muut kategoriat'));
+    el('ehdotukset').textContent = '';
+    tiedot.tapahtumat.filter(function (t) { return t[2] === tila.kategoria && t[4]; }).map(function (t) { return t[4]; }).reverse()
+      .filter(function (s, i, kaikki) { return kaikki.indexOf(s) === i; }).slice(0, 12)
+      .forEach(function (s) { el('ehdotukset').append(h('option', { value: s })); });
+  }
+
+  function piirraBudjetti() {
+    var laatikko = el('budjetti'), k = kategoriat().filter(function (x) { return x.nimi === tila.kategoria; })[0];
+    laatikko.textContent = '';
+    if (!k) return;
+    var m = tila.muokattava, vanha = m && m[2] === k.nimi && m[1] === tila.kuukausi ? m[3] : 0;
+    var kaytetty = kirjattu(k.nimi, tila.kuukausi) - vanha, raja = k.budjetti[tila.kuukausi - 1];
+    if (!raja) { laatikko.append(h('p', {}, kaytetty ? 'Kirjattu tässä kuussa ' + euro.format(kaytetty) : m ? '' : 'Ei kirjauksia tässä kuussa')); return; }
+    var jaljella = raja - kaytetty - (summaNyt() || 0), yli = k.tyyppi === 'Meno' && jaljella < -0.004;
+    laatikko.append(
+      h('p', { luokka: yli ? 'yli' : null }, (k.tyyppi !== 'Meno' ? (jaljella > 0.004 ? 'Puuttuu ' + euro.format(jaljella) : 'Budjetti täynnä')
+        : yli ? 'Budjetti ylittyy ' + euro.format(-jaljella) : 'Jäljellä ' + euro.format(jaljella)) + ' (budjetti ' + euro.format(raja) + ')'),
+      h('div', { luokka: 'palkki' }, h('i', { luokka: yli ? 'yli' : null, leveys: (raja - jaljella) / raja * 100 })));
+  }
+
+  function piirraNappi() {
+    var s = summaNyt(), b = el('tallenna'), teksti = el('summa').value.trim();
+    el('summakentta').classList.toggle('miinus', !!s && s < 0);
+    b.disabled = tila.kesken || !s || !tila.kategoria;
+    b.textContent = tila.kesken ? 'Tallennetaan…'
+      : teksti && lueSumma(teksti) === null ? 'Tarkista summa'
+      : !s ? 'Kirjoita summa'
+      : !tila.kategoria ? 'Valitse kategoria'
+      : (tila.muokattava ? 'Tallenna muutos ' : 'Tallenna ') + euro.format(s);
+  }
+
+  function muokkaa(t) {
+    tila.nakyma = 'kirjaa'; tila.muokattava = t; tila.kategoria = t[2]; tila.kuukausi = t[1] >= 1 && t[1] <= 12 ? t[1] : tila.kuukausi; tila.kaikki = false;
+    el('summa').value = muoto(Math.abs(t[3])); el('palautus').checked = t[3] < 0; el('selite').value = t[4];
+    viesti(''); piirra(); window.scrollTo(0, 0);
+  }
+  function lopetaMuokkaus() {
+    tila.muokattava = tila.kategoria = null; tila.kaikki = false; tila.tunnus = uusiTunnus();
+    el('summa').value = ''; el('selite').value = ''; el('palautus').checked = false;
+  }
+
+  function viesti(teksti, virhe) {
+    el('viesti').hidden = !teksti;
+    el('viesti').textContent = teksti || '';
+    el('viesti').classList.toggle('virhe', !!virhe);
+    if (teksti && virhe) el('viesti').scrollIntoView({ block: 'nearest' });
+  }
+
+  el('lomake').onsubmit = function (e) {
+    e.preventDefault();
+    var s = summaNyt(), nimi = tila.kategoria, muutos = !!tila.muokattava;
+    if (tila.kesken || !s || !nimi) return;
+    if (document.activeElement) document.activeElement.blur();
+    kutsu('tallenna', [{ kuukausi: tila.kuukausi, kategoria: nimi, summa: s, selite: el('selite').value, tunnus: tila.tunnus, alkup: tila.muokattava }],
+      function () { lopetaMuokkaus(); piirra(); viesti((muutos ? 'Muutettu: ' : 'Tallennettu: ') + nimi + ' ' + euro.format(s)); },
+      function (t) { piirraNappi(); viesti(t, true); if (/muualla|ei enää ole/.test(t)) paivita(); });
+    viesti(''); piirraNappi();
+  };
+
+  /* ---------- Kuukausi ja vuosi ---------- */
+
+  function yhteenveto(rivit, budjetilla) {
+    return h('table', { luokka: 'taulu' },
+      h('tr', {}, h('th', {}), h('th', {}, 'Toteutunut'), budjetilla ? h('th', {}, 'Budjetti') : ''),
+      rivit.map(function (r) { return h('tr', { luokka: r[3] || null }, h('td', {}, r[0]), h('td', {}, r[1]), budjetilla ? h('td', {}, r[2]) : ''); }));
+  }
+
+  function piirraKuukausi() {
+    var kk = tila.kuukausi, n = el('n-kuukausi'), b = onBudjetti();
+    var tulot = toteuma('Tulo', kk), menot = toteuma('Meno', kk), tuloB = budjetti('Tulo', kk), menoB = budjetti('Meno', kk);
+    n.textContent = '';
+    n.append(yhteenveto([
+      ['Tulot', euro.format(tulot), euro.format(tuloB)],
+      ['Menot', euro.format(menot), euro.format(menoB)],
+      ['Jää yli', euro.format(tulot - menot), euro.format(tuloB - menoB), 'summarivi']
+    ], b));
+    if (!b) n.append(h('p', { luokka: 'huomio' }, 'Kun lisäät budjetin asetuksissa, näet tässä, paljonko on jäljellä.'));
+    [['Meno', 'Menot kategorioittain'], ['Tulo', 'Tulot'], ['Säästö', 'Säästöt']].forEach(function (x) {
+      var lista = kategoriat(x[0]).filter(function (k) { return k.budjetti[kk - 1] || kuunTapahtumat(k.nimi, kk).length; });
+      if (lista.length) n.append(h('h2', {}, x[1]), h('ul', { luokka: 'rivit' }, lista.map(function (k) { return kategoriaRivi(k, kk); })));
+      else if (x[0] === 'Meno') n.append(h('h2', {}, x[1]), h('p', { luokka: 'tyhja' }, 'Ei kirjauksia tässä kuussa.'));
+    });
+  }
+
+  function kategoriaRivi(k, kk) {
+    var summa = kirjattu(k.nimi, kk), raja = k.budjetti[kk - 1], ero = raja - summa, auki = tila.auki === k.nimi, lista = kuunTapahtumat(k.nimi, kk).slice().reverse();
+    var yli = k.tyyppi === 'Meno' && raja > 0 && ero < -0.004;
+    return h('li', {},
+      h('button', { type: 'button', luokka: 'rivi', 'aria-expanded': String(auki), onclick: function () { tila.auki = auki ? null : k.nimi; piirra(); } },
+        h('b', {}, k.nimi), h('b', {}, euro.format(summa)),
+        raja ? [h('small', {}, 'Budjetti ' + euro.format(raja)),
+          h('small', { luokka: yli ? 'yli' : null }, yli ? 'Ylitys ' + euro.format(-ero) : k.tyyppi === 'Meno' ? 'Jäljellä ' + euro.format(ero) : ero > 0.004 ? 'Puuttuu ' + euro.format(ero) : 'Täynnä'),
+          h('span', { luokka: 'palkki' }, h('i', { luokka: yli ? 'yli' : null, leveys: summa / raja * 100 }))] : ''),
+      auki ? h('ul', { luokka: 'lista erittely' }, lista.length ? lista.map(function (t) { return h('li', {}, tapahtumaRivi(t, false)); }) : h('li', { luokka: 'tyhja' }, 'Ei kirjauksia tässä kuussa.')) : '');
+  }
+
+  function piirraVuosi() {
+    var n = el('n-vuosi'), b = onBudjetti(), menotKk = kuittain(toteuma, 'Meno'), menotB = kuittain(budjetti, 'Meno');
+    var tulot = summaa(kuittain(toteuma, 'Tulo')), menot = summaa(menotKk), tuloB = summaa(kuittain(budjetti, 'Tulo')), menoB = summaa(menotB);
+    var suurin = Math.max.apply(null, menotB.concat(menotKk, 1)), aste = saastoaste();
+    n.textContent = '';
+    n.append(
+      yhteenveto([
+        ['Tulot', euro0.format(tulot), euro0.format(tuloB)],
+        ['Menot', euro0.format(menot), euro0.format(menoB)],
+        ['Jää yli', euro0.format(tulot - menot), euro0.format(tuloB - menoB), 'summarivi'],
+        ['Säästöaste', aste === null ? 'ei vielä' : pros.format(aste), tuloB ? pros.format((tuloB - menoB) / tuloB) : '']
+      ], b),
+      h('h2', {}, 'Menot kuukausittain'),
+      h('p', { luokka: 'huomio' }, (b ? 'Vaalea palkki on budjetti ja tumma toteutunut. ' : '') + 'Avaa kuukausi painamalla.'),
+      h('ul', { luokka: 'kuut' }, KUUT.map(function (nimi, i) {
+        var on = onKirjauksia(i + 1), raja = menotB[i], m = menotKk[i];
+        return h('li', {}, h('button', { type: 'button', luokka: on ? null : 'tuleva', onclick: function () { tila.kuukausi = i + 1; vaihda('kuukausi'); } },
+          h('span', {}, nimi.replace('kuu', '')),
+          h('span', { luokka: 'kaksi' }, h('i', { leveys: raja / suurin * 100 }), h('i', { luokka: raja && m > raja + 0.004 ? 'yli' : null, leveys: m / suurin * 100 })),
+          h('span', {}, euro0.format(on ? m : raja))));
+      })),
+      h('h2', {}, 'Kategoriat koko vuonna'),
+      h('ul', { luokka: 'rivit' }, kategoriat().map(function (k) {
+        var s = 0; for (var kk = 1; kk <= 12; kk++) s += kirjattu(k.nimi, kk);
+        var raja = summaa(k.budjetti);
+        if (!s && !raja) return '';
+        return h('li', {}, h('div', { luokka: 'rivi' }, h('b', {}, k.nimi), h('span', {}, euro0.format(s) + (raja ? ' / ' + euro0.format(raja) : '')),
+          raja ? h('span', { luokka: 'palkki' }, h('i', { luokka: k.tyyppi === 'Meno' && s > raja + 0.004 ? 'yli' : null, leveys: s / raja * 100 })) : ''));
+      })));
+  }
+
+  /* ---------- Varat ---------- */
+
+  function piirraVarat() {
+    var alku = el('varat-alku'), loppu = el('varat-loppu'), v = viimeisinKuu();
+    alku.textContent = loppu.textContent = '';
+    el('avaaSaldot').hidden = !el('saldot').hidden || !tiedot.tilit.length;
+    el('s-kumoa').hidden = !tila.kumoa;
+    if (!tiedot.tilit.length) alku.append(h('p', { luokka: 'huomio' }, 'Lisää tilit asetuksissa, niin näet tässä varallisuutesi kehityksen.'));
+    else alku.append(
+      h('p', { luokka: 'netto' }, euro.format(netto(v))),
+      h('p', { luokka: 'huomio' }, 'Nettovarallisuus ' + (v < 0 ? 'vuoden alussa' : KUUT[v].toLowerCase() + 'n lopussa')),
+      kaavio(v), h('p', { luokka: 'selitys' }, h('span', {}, 'Toteutunut'), onBudjetti() ? h('span', { luokka: 'katko' }, 'Budjetin mukaan') : '', nettotavoite() ? h('span', { luokka: 'raja' }, 'Tavoite') : ''),
+      h('table', { luokka: 'taulu' }, tiedot.tilit.map(function (t) { return h('tr', {}, h('td', {}, t.nimi), h('td', {}, euro.format((t.velka ? -1 : 1) * saldo(t, v) || 0))); })));
+    loppu.append(h('h2', {}, 'Tavoitteet'));
+    if (!tiedot.tavoitteet.length) loppu.append(h('p', { luokka: 'tyhja' }, 'Lisää tavoite asetuksissa, esimerkiksi puskurin tai lomakassan summa.'));
+    else loppu.append(h('ul', { luokka: 'rivit' }, tiedot.tavoitteet.map(function (t) {
+      var aste = t.mittari === 'Säästöaste', tili = tiedot.tilit.filter(function (x) { return x.nimi === t.mittari; })[0];
+      var nyt = aste ? saastoaste() || 0 : tili ? saldo(tili, v) : netto(v), raja = aste ? t.summa / 100 : t.summa, f = aste ? pros : euro0;
+      var lisa = (nyt >= raja ? 'Tavoite täynnä' : aste ? '' : 'Puuttuu ' + euro.format(raja - nyt)) + (t.paiva ? (nyt >= raja || !aste ? ', t' : 'T') + 'avoitepäivä ' + t.paiva.split('-').reverse().map(Number).join('.') : '');
+      return h('li', {}, h('div', { luokka: 'rivi' }, h('b', {}, t.nimi), h('span', {}, f.format(nyt) + ' / ' + f.format(raja)),
+        h('span', { luokka: 'palkki' }, h('i', { leveys: nyt / raja * 100 })), lisa ? h('small', { luokka: 'koko' }, lisa) : ''));
+    })));
+  }
+
+  function nettotavoite() {
+    var t = tiedot.tavoitteet.filter(function (x) { return x.mittari === 'Nettovarallisuus'; })[0];
+    return t ? t.summa : 0;
+  }
+
+  function kaavio(v) {
+    var L = 343, K = 190, vas = 52, ala = 24, yla = 10, tavoite = nettotavoite(), kertyma = netto(-1);
+    var toteuma = [netto(-1)].concat(KUUT.map(function (k, i) { return i <= v ? netto(i) : null; }));
+    var ennuste = onBudjetti() ? [kertyma].concat(KUUT.map(function (k, i) { return (kertyma += budjetti('Tulo', i + 1) - budjetti('Meno', i + 1)); })) : [];
+    var kaikki = ennuste.concat(toteuma.filter(function (x) { return x !== null; }), tavoite || []);
+    var ylin = Math.max.apply(null, kaikki.concat(100)), alin = Math.min.apply(null, kaikki.concat(0));
+    var karkea = (ylin - alin) / 3, kymmen = Math.pow(10, Math.floor(Math.log10(karkea)));
+    var vali = [1, 2, 5, 10].map(function (x) { return x * kymmen; }).filter(function (x) { return x >= karkea; })[0];
+    var maks = Math.ceil(ylin / vali) * vali, min = Math.floor(alin / vali) * vali;
+    var x = function (i) { return vas + i * (L - vas - 8) / 12; };
+    var y = function (e) { return yla + (maks - e) / (maks - min) * (K - yla - ala); };
+    var viiva = function (lista) {
+      var s = '';
+      lista.forEach(function (e, i) { if (e !== null) s += (s ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(e).toFixed(1); });
+      return s;
+    };
+    var lyhyt = function (e) { return Math.abs(e) >= 1000 ? String(Math.round(e / 100) / 10).replace('.', ',').replace('-', '\u2212') + ' t€' : Math.round(e) + ' €'; };
+    var o = '';
+    for (var e = min; e <= maks + vali / 2; e += vali) o += '<path d="M' + vas + ' ' + y(e) + 'H' + L + '" stroke="#dde6f2"/><text x="' + (vas - 6) + '" y="' + (y(e) + 4) + '" text-anchor="end">' + lyhyt(e) + '</text>';
+    KUUT.forEach(function (k, i) { if (i % 2) o += '<text x="' + x(i + 1) + '" y="' + (K - 6) + '" text-anchor="' + (i === 11 ? 'end' : 'middle') + '">' + k.replace('kuu', '') + '</text>'; });
+    if (tavoite) o += '<path d="M' + vas + ' ' + y(tavoite) + 'H' + L + '" stroke="#c79a1b" stroke-width="2"/>';
+    if (ennuste.length) o += '<path d="' + viiva(ennuste) + '" fill="none" stroke="#7f9bbb" stroke-width="2.5" stroke-dasharray="5 5"/>';
+    o += '<path d="' + viiva(toteuma) + '" fill="none" stroke="#1f4467" stroke-width="3.5" stroke-linejoin="round"/>';
+    toteuma.forEach(function (e, i) { if (e !== null) o += '<circle cx="' + x(i) + '" cy="' + y(e) + '" r="4" fill="#1f4467"/>'; });
+    var d = document.createElement('div');
+    d.innerHTML = '<svg class="kaavio" viewBox="0 0 ' + L + ' ' + K + '" role="img" aria-label="Nettovarallisuus kuukausittain">' + o + '</svg>';
+    return d.firstChild;
+  }
+
+  KUUT.forEach(function (k, i) { el('s-kuukausi').append(h('option', { value: i + 1 }, k)); });
+  function taytaSaldot() {
+    var kk = Number(el('s-kuukausi').value);
+    el('s-kentat').textContent = '';
+    tiedot.tilit.forEach(function (t) {
+      var nyt = t.saldot[kk - 1];
+      el('s-kentat').append(h('label', {}, t.nimi, h('input', { inputmode: 'decimal', 'data-tili': t.nimi, value: nyt === null ? '' : muoto(nyt), placeholder: 'ed. ' + muoto(saldo(t, kk - 2)) })));
+    });
+  }
+  function saldoviesti(teksti, virhe) {
+    el('s-viesti').hidden = !teksti; el('s-viesti').textContent = teksti; el('s-viesti').classList.toggle('virhe', !!virhe);
+  }
+  function lahetaSaldot(pyynto, valmis) {
+    var lopuksi = function () { el('s-tallenna').disabled = false; el('s-tallenna').textContent = 'Tallenna saldot'; };
+    el('s-tallenna').disabled = true; el('s-tallenna').textContent = 'Tallennetaan…'; saldoviesti('');
+    kutsu('tallennaSaldot', [pyynto], function (v) { lopuksi(); valmis(v); piirra(); }, function (t) { lopuksi(); saldoviesti(t, true); });
+  }
+  el('avaaSaldot').onclick = function () {
+    el('s-kuukausi').value = Math.min(12, viimeisinKuu() + 2); taytaSaldot(); saldoviesti('');
+    el('saldot').hidden = false; el('avaaSaldot').hidden = true; el('saldot').scrollIntoView({ block: 'start' });
+  };
+  el('s-kuukausi').onchange = taytaSaldot;
+  el('s-sulje').onclick = function () { el('saldot').hidden = true; saldoviesti(''); piirra(); };
+  el('saldot').onsubmit = function (e) {
+    e.preventDefault();
+    var saldot = {}, jotain = false;
+    document.querySelectorAll('#s-kentat input').forEach(function (i) { saldot[i.dataset.tili] = i.value.trim(); jotain = jotain || i.value.trim() !== ''; });
+    if (!jotain) { saldoviesti('Kirjoita vähintään yhden tilin saldo.', true); return; }
+    lahetaSaldot({ kuukausi: Number(el('s-kuukausi').value), saldot: saldot }, function (v) {
+      tila.kumoa = { kuukausi: v.kuukausi, saldot: v.edellinen };
+      el('saldot').hidden = true; saldoviesti(KUUT[v.kuukausi - 1] + 'n saldot on tallennettu.');
+    });
+  };
+  el('s-kumoa').onclick = function () { lahetaSaldot(tila.kumoa, function () { tila.kumoa = null; saldoviesti('Tallennus on kumottu.'); }); };
+
+  /* ---------- Asetukset ---------- */
+
+  function piirraAsetukset() {
+    var n = el('n-asetukset');
+    n.textContent = '';
+    if (tila.ilmoitus) n.append(h('p', { luokka: 'viesti' + (tila.ilmoitus[1] ? ' virhe' : ''), role: 'status', style: 'margin-top:14px' }, tila.ilmoitus[0]));
+    luettelo(n, 'Kategoriat', 'Lisää kategoria', tiedot.kategoriat, kategoriaEditori, function (k) {
+      return [k.tyyppi + (k.nakyy ? '' : ', piilotettu'), summaa(k.budjetti) ? euro0.format(summaa(k.budjetti)) + ' vuodessa' : 'Ei budjettia'];
+    });
+    luettelo(n, 'Tilit', 'Lisää tili', tiedot.tilit, tiliEditori, function (t) { return [t.velka ? 'Velka' : 'Vara', 'Vuoden alussa ' + euro.format(t.alku)]; });
+    luettelo(n, 'Tavoitteet', 'Lisää tavoite', tiedot.tavoitteet, tavoiteEditori, function (t) { return ['Seuraa: ' + t.mittari, t.mittari === 'Säästöaste' ? muoto(t.summa).replace(',00', '') + ' %' : euro.format(t.summa)]; });
+    var vuosi = h('input', { inputmode: 'numeric', value: tiedot.vuosi, maxlength: 4 });
+    n.append(h('h2', {}, 'Vuosi'), h('form', { luokka: 'editori', onsubmit: function (e) { e.preventDefault(); asetus('tallennaVuosi', [vuosi.value.trim()], 'Vuosi on vaihdettu.'); } },
+      h('label', {}, 'Seurattava vuosi', vuosi), h('button', { luokka: 'iso' }, 'Tallenna vuosi')));
+  }
+
+  function luettelo(n, taulu, lisaa, rivit, editori, tiedoksi) {
+    n.append(h('h2', {}, taulu), h('ul', { luokka: 'rivit' }, rivit.map(function (r, i) {
+      var auki = tila.editori && tila.editori[0] === taulu && tila.editori[1] === r.nimi, t = tiedoksi(r);
+      return h('li', {}, h('button', { type: 'button', luokka: 'rivi' + (r.nakyy === false ? ' piilossa' : ''), 'aria-expanded': String(!!auki), onclick: function () { tila.editori = auki ? null : [taulu, r.nimi]; tila.ilmoitus = null; piirra(); } },
+        h('b', {}, r.nimi), h('span', {}, auki ? 'Sulje' : 'Muokkaa'), h('small', {}, t[0]), h('small', {}, t[1])),
+        auki ? editori(r, h('div', { luokka: 'toiminnot' },
+          i > 0 ? h('button', { type: 'button', luokka: 'teksti', onclick: function () { asetus('siirra', [taulu, r.nimi, -1], '', true); } }, 'Siirrä ylös') : '',
+          i < rivit.length - 1 ? h('button', { type: 'button', luokka: 'teksti', onclick: function () { asetus('siirra', [taulu, r.nimi, 1], '', true); } }, 'Siirrä alas') : '',
+          poistonappi('Poista', function () { asetus({ Kategoriat: 'poistaKategoria', Tilit: 'poistaTili', Tavoitteet: 'poistaTavoite' }[taulu], [r.nimi], '"' + r.nimi + '" on poistettu.'); }))) : '');
+    })));
+    var uusi = tila.editori && tila.editori[0] === taulu && tila.editori[1] === null;
+    n.append(uusi ? editori(null, h('div', { luokka: 'toiminnot' }, h('button', { type: 'button', luokka: 'teksti', onclick: function () { tila.editori = null; piirra(); } }, 'Peruuta')))
+      : h('button', { type: 'button', luokka: 'lisaa', onclick: function () { tila.editori = [taulu, null]; tila.ilmoitus = null; piirra(); } }, lisaa));
+    if (uusi) setTimeout(function () { var k = n.querySelector('.editori input'); if (k) k.focus(); }, 0);
+  }
+
+  // Virhe näytetään lomakkeen sisällä, jotta kirjoitetut tiedot eivät katoa.
+  function asetus(funktio, arvot, viestiksi, pidaAuki) {
+    var lomake = document.querySelector('#n-asetukset .editori'), nappi = lomake && lomake.querySelector('.iso');
+    if (nappi) nappi.disabled = true;
+    kutsu(funktio, arvot, function () {
+      if (!pidaAuki) tila.editori = null;
+      tila.ilmoitus = viestiksi ? [viestiksi] : null;
+      piirra();
+      if (viestiksi) window.scrollTo(0, 0);
+    }, function (t) {
+      if (nappi) nappi.disabled = false;
+      var v = lomake && lomake.querySelector('.viesti');
+      if (!lomake) { tila.ilmoitus = [t, true]; piirra(); return; }
+      if (v) v.textContent = t; else lomake.append(h('p', { luokka: 'viesti virhe', role: 'alert', style: 'margin:12px 0 0' }, t));
+      lomake.querySelectorAll('.vaara').forEach(function (b) { b.textContent = 'Poista'; });
+    });
+  }
+
+  function valikko(vaihdot, valittu) {
+    return h('select', {}, vaihdot.map(function (v) { return h('option', { value: v[0], selected: v[0] === valittu }, v[1]); }));
+  }
+
+  function kategoriaEditori(k, toiminnot) {
+    var b = k ? k.budjetti : KUUT.map(function () { return 0; }), sama = b.every(function (x) { return x === b[0]; });
+    var nimi = h('input', { maxlength: 40, value: k ? k.nimi : '', required: true });
+    var tyyppi = valikko([['Meno', 'Meno'], ['Tulo', 'Tulo'], ['Säästö', 'Säästö tai siirto']], k ? k.tyyppi : 'Meno');
+    var tapa = valikko([['sama', 'Aina sama'], ['eri', 'Vaihtelee']], sama ? 'sama' : 'eri');
+    var yksi = h('input', { inputmode: 'decimal', placeholder: '0,00', value: sama && b[0] ? muoto(b[0]) : '' });
+    var kuut = KUUT.map(function (x, i) { return h('input', { inputmode: 'decimal', placeholder: '0,00', value: b[i] ? muoto(b[i]) : '', 'aria-label': KUUT[i] }); });
+    var nakyy = h('input', { type: 'checkbox', checked: !k || k.nakyy });
+    var rivi1 = h('label', {}, 'Budjetti kuukaudessa', yksi), rivi12 = h('div', { luokka: 'kuusummat' }, KUUT.map(function (x, i) { return h('label', {}, x.replace('kuu', ''), kuut[i]); }));
+    var nayta = function () { rivi1.hidden = tapa.value !== 'sama'; rivi12.hidden = tapa.value === 'sama'; };
+    tapa.onchange = function () {
+      if (tapa.value === 'eri' && kuut.every(function (x) { return !x.value; })) kuut.forEach(function (x) { x.value = yksi.value; });
+      nayta();
+    };
+    nayta();
+    return h('form', { luokka: 'editori', autocomplete: 'off', onsubmit: function (e) {
+      e.preventDefault();
+      asetus('tallennaKategoria', [{ vanha: k ? k.nimi : null, nimi: nimi.value, tyyppi: tyyppi.value, nakyy: nakyy.checked, budjetti: KUUT.map(function (x, i) { return tapa.value === 'sama' ? yksi.value.trim() : kuut[i].value.trim(); }) }],
+        k ? 'Kategoria on tallennettu.' : 'Kategoria on lisätty.');
+    } }, h('label', {}, 'Nimi', nimi), h('label', {}, 'Tyyppi', tyyppi), h('label', {}, 'Budjetti', tapa), rivi1, rivi12,
+      h('label', { luokka: 'ruutu' }, nakyy, 'Näytä kirjatessa'), h('button', { luokka: 'iso' }, k ? 'Tallenna' : 'Lisää kategoria'), toiminnot);
+  }
+
+  function tiliEditori(t, toiminnot) {
+    var nimi = h('input', { maxlength: 40, value: t ? t.nimi : '', required: true });
+    var tyyppi = valikko([['vara', 'Vara (tili, säästöt)'], ['velka', 'Velka (laina, luotto)']], t && t.velka ? 'velka' : 'vara');
+    var alku = h('input', { inputmode: 'decimal', placeholder: '0,00', value: t && t.alku ? muoto(t.alku) : '' });
+    return h('form', { luokka: 'editori', autocomplete: 'off', onsubmit: function (e) {
+      e.preventDefault();
+      asetus('tallennaTili', [{ vanha: t ? t.nimi : null, nimi: nimi.value, velka: tyyppi.value === 'velka', alku: alku.value.trim() }], t ? 'Tili on tallennettu.' : 'Tili on lisätty.');
+    } }, h('label', {}, 'Nimi', nimi), h('label', {}, 'Tyyppi', tyyppi), h('label', {}, 'Saldo vuoden alussa', alku), h('button', { luokka: 'iso' }, t ? 'Tallenna' : 'Lisää tili'), toiminnot);
+  }
+
+  function tavoiteEditori(t, toiminnot) {
+    var nimi = h('input', { maxlength: 40, value: t ? t.nimi : '', required: true });
+    var mittari = valikko([['Nettovarallisuus', 'Nettovarallisuus'], ['Säästöaste', 'Säästöaste']].concat(tiedot.tilit.filter(function (x) { return !x.velka; }).map(function (x) { return [x.nimi, x.nimi]; })), t ? t.mittari : 'Nettovarallisuus');
+    var summa = h('input', { inputmode: 'decimal', placeholder: '0,00', value: t ? muoto(t.summa) : '' }), paiva = h('input', { type: 'date', value: t ? t.paiva : '' }), nimike = h('span', {});
+    var nayta = function () { nimike.textContent = mittari.value === 'Säästöaste' ? 'Tavoite prosentteina' : 'Tavoite euroina'; };
+    mittari.onchange = nayta; nayta();
+    return h('form', { luokka: 'editori', autocomplete: 'off', onsubmit: function (e) {
+      e.preventDefault();
+      asetus('tallennaTavoite', [{ vanha: t ? t.nimi : null, nimi: nimi.value, mittari: mittari.value, summa: summa.value.trim(), paiva: paiva.value }], t ? 'Tavoite on tallennettu.' : 'Tavoite on lisätty.');
+    } }, h('label', {}, 'Nimi', nimi), h('label', {}, 'Seuraa', mittari), h('label', {}, nimike, summa), h('label', {}, 'Päivä (valinnainen)', paiva), h('button', { luokka: 'iso' }, t ? 'Tallenna' : 'Lisää tavoite'), toiminnot);
+  }
+
+  /* ---------- Ohje ---------- */
+
+  // Vuoden luvut tekstinä: budjetit, toteutuneet, saldot, tavoitteet ja viimeisimmät kirjaukset.
+  function luvutTekstina() {
+    var kk = function (i) { return KUUT[i].replace('kuu', '').toLowerCase(); };
+    var kuut = function (lista, tyhja) { return lista.map(function (x, i) { return x === tyhja ? '' : kk(i) + ' ' + muoto(x); }).filter(Boolean).join('; '); };
+    var rivit = ['Vuosi ' + tiedot.vuosi + ', summat euroina.', '', 'Kategoriat:'];
+    kategoriat().forEach(function (k) {
+      var sama = k.budjetti.every(function (x) { return x === k.budjetti[0]; });
+      rivit.push('- ' + k.nimi + ' (' + k.tyyppi.toLowerCase() + '). Budjetti: ' + (sama ? muoto(k.budjetti[0]) + ' joka kuukausi' : kuut(k.budjetti, 0))
+        + '. Toteutunut: ' + (kuut(KUUT.map(function (x, i) { return kirjattu(k.nimi, i + 1); }), 0) || 'ei kirjauksia') + '.');
+    });
+    rivit.push('', 'Tilien saldot kuun lopussa:');
+    tiedot.tilit.forEach(function (t) { rivit.push('- ' + t.nimi + (t.velka ? ' (velka)' : '') + ': vuoden alussa ' + muoto(t.alku) + (kuut(t.saldot, null) ? '; ' + kuut(t.saldot, null) : '')); });
+    if (tiedot.tavoitteet.length) rivit.push('', 'Tavoitteet:');
+    tiedot.tavoitteet.forEach(function (t) { rivit.push('- ' + t.nimi + ': ' + t.mittari + ' ' + muoto(t.summa) + (t.mittari === 'Säästöaste' ? ' %' : '') + (t.paiva ? ', päivä ' + t.paiva : '')); });
+    var viimeiset = tiedot.tapahtumat.slice(-200);
+    if (viimeiset.length) rivit.push('', 'Viimeisimmät kirjaukset (kuukausi; kategoria; summa; selite):');
+    viimeiset.forEach(function (t) { rivit.push((KUUT[t[1] - 1] || '?').toLowerCase() + '; ' + t[2] + '; ' + muoto(t[3]) + '; ' + t[4]); });
+    return rivit.join('\n');
+  }
+
+  function piirraGemini() {
+    var luvut = el('g-luvut').checked;
+    el('g-selitys').textContent = luvut ? 'Googlen Geminille lähtevät budjettisi, kirjauksesi, saldosi ja tavoitteesi.' : 'Geminille lähtevät vain kategorioidesi nimet, ei summia.';
+    el('g-kysymys').placeholder = luvut ? 'Esim. mistä voisin säästää?' : 'Esim. kaverin maksama lounas';
+    el('g-taulukko').href = tiedot.osoite;
+    el('g-viesti').hidden = true;
+  }
+  el('g-luvut').onchange = piirraGemini;
+  piirraGemini();
+
+  // Avaa käyttäjän oman Geminin. Sovellus ei itse lähetä mitään.
+  el('gemini').onsubmit = function (e) {
+    e.preventDefault();
+    var luvut = el('g-luvut').checked;
+    var teksti = 'Kirjaan tuloja ja menoja budjettisovellukseen. '
+      + (luvut ? 'Lukuni ovat alla.' : 'Kategoriani: ' + tiedot.kategoriat.map(function (k) { return k.nimi + ' (' + k.tyyppi.toLowerCase() + ')'; }).join(', ') + '.')
+      + ' Säännöt: siirto omaan säästöön ja lainan lyhennys kirjataan säästökategoriaan, luottokorttiostos kirjataan heti ja kortin laskua ei kirjata,'
+      + ' palautus kirjataan miinuksena samaan kategoriaan ja yhteisestä laskusta kirjataan vain oma osuus.'
+      + (luvut ? ' Vastaa lyhyesti suomeksi. Jos lasket jotain, näytä luvut. Kysymykseni: ' : ' Kerro lyhyesti, mihin kategoriaan ja miten kirjaan tämän: ') + el('g-kysymys').value.trim()
+      + (luvut ? '\n\n' + luvutTekstina() : '');
+    var apu = h('textarea', { readonly: true, style: 'position:fixed;top:0;left:0;opacity:0' }), ok = false;
+    apu.value = teksti; document.body.append(apu); apu.select(); apu.setSelectionRange(0, teksti.length);
+    try { ok = document.execCommand('copy'); } catch (x) {}
+    apu.remove();
+    el('g-viesti').hidden = false;
+    el('g-viesti').textContent = ok ? 'Kysymys on kopioitu. Liitä se Geminin tekstikenttään.' : 'Kopiointi ei onnistunut. Kopioi tästä: ' + teksti;
+    if (ok) {
+      el('g-viesti').append(' ', h('a', { href: 'https://gemini.google.com/app', target: '_blank', rel: 'noopener' }, 'Avaa Gemini'));
+      window.open('https://gemini.google.com/app', '_blank', 'noopener');
+    }
+  };
+
+  /* ---------- Käynnistys ---------- */
+
+  // Taulukkoa on voitu muuttaa muualla, joten tiedot haetaan uudelleen, kun sovellukseen palataan. Keskeneräistä lomaketta ei häiritä.
+  function paivita() {
+    if (tila.kesken || tila.editori || tila.muokattava || !el('saldot').hidden) return;
+    google.script.run.withSuccessHandler(function (t) { if (!tila.kesken && !tila.editori && !tila.muokattava && el('saldot').hidden) { tiedot = t; piirra(); } })
+      .withFailureHandler(function () {}).haeTiedot();
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) paivita(); });
+  document.querySelectorAll('nav button').forEach(function (b) { b.onclick = function () { vaihda(b.dataset.n); }; });
+  el('alkuun').onclick = function () { vaihda('asetukset'); };
+  el('m-peruuta').onclick = function () { lopetaMuokkaus(); viesti(''); piirra(); };
+  el('edellinen').onclick = function () { if (tila.kuukausi > 1) { tila.kuukausi--; tila.auki = null; piirra(); } };
+  el('seuraava').onclick = function () { if (tila.kuukausi < 12) { tila.kuukausi++; tila.auki = null; piirra(); } };
+  el('summa').oninput = el('palautus').onchange = function () { piirraBudjetti(); piirraNappi(); };
+  el('summa').onkeydown = el('selite').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
+  piirra();
+</script>
+</body>
+</html>
