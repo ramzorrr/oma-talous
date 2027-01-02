@@ -3,9 +3,10 @@
 A personal budget app for the phone. The data stays in the user's own Google Sheet, and the app itself
 runs on Google Apps Script. There is no server to pay for, and a free Google account is enough.
 
-The interface is in Finnish ("oma talous" means "my finances"), and so are the names in the code.
+The app speaks Finnish, English, Swedish and French. "Oma talous" is Finnish for "my finances", and the names
+in the code are in Finnish too. [Ohjeet suomeksi](#suomeksi)
 
-![Four views of the app: adding an entry, the month against the budget, assets and goals, and the settings](docs/screenshots.png)
+![Four views of the app: recording a fill-up, the month against the budget, fuel price and consumption, and net worth with goals](docs/screenshots.png)
 
 The numbers in the pictures are invented.
 
@@ -13,11 +14,14 @@ The numbers in the pictures are invented.
 
 | View | What it is for |
 | --- | --- |
-| Kirjaa | Add, change or delete an entry. Shows how much of the budget is left before saving |
-| Kuukausi | The month against the budget, by category, with the entries behind each sum |
-| Vuosi | Income, spending and savings rate for the year, month by month |
-| Varat | Account balances, net worth with a forecast from the budget, and savings goals |
-| Asetukset | Name, add, hide, sort and delete categories and accounts. Set budgets and goals |
+| Add | Add, change or delete an entry. Shows how much of the budget is left before saving, and offers the entries that repeat every month |
+| Month | The month against the budget, by category, with the entries behind each sum |
+| Year | Income, spending and savings rate for the year, month by month |
+| Car | Fuel price, consumption and the cost of 100 km. Can be turned off |
+| Balances | Account balances, net worth with a forecast from the budget, and savings goals |
+| Settings | Categories, accounts, budgets, goals, car tracking, language and the change of year |
+
+On the first start the app asks for the monthly income and expenses and makes a budget from them.
 
 ## Try the demo
 
@@ -40,8 +44,8 @@ Then open `dist/index.html`. `dist/empty.html` shows what a new user sees.
    The permission covers only this one spreadsheet.
 5. Open the link on your phone and add it to the home screen.
 
-The app creates the sheets it needs the first time it opens. The first sheet has the same instructions in
-Finnish.
+The app creates the sheets it needs the first time it opens. The first sheet has the same instructions in all
+four languages.
 
 ## How it works
 
@@ -52,8 +56,9 @@ flowchart LR
     P -. question copied by the user .-> G[Gemini]
 ```
 
-Every change returns the fresh contents of the sheet, and all sums are calculated on the phone. The sheet
-can also be edited by hand.
+The app opens with the data from the last visit and reads the sheet in the background. Entries appear at once
+and are saved one by one in the background, also later if there is no connection. Every change returns the fresh
+contents of the sheet, and all sums are calculated on the phone. The sheet can also be edited by hand.
 
 A few details that are easy to get wrong:
 
@@ -61,8 +66,12 @@ A few details that are easy to get wrong:
   such values as text before saving.
 - **A bad connection must not double an expense.** Each entry carries an id, so an entry that is sent again
   is saved only once.
-- **Rows move.** Before changing or deleting an entry, the app checks that the row still holds what the user
-  saw. If not, it refuses and loads the data again.
+- **Rows move.** The app finds an entry by its id, and checks that the row still holds what the user saw. If
+  not, it refuses and loads the data again.
+- **The tank is never empty.** Exact consumption is counted from one full tank to the next. Before that the app
+  shows an estimate that counts half of the first and the last fill-up, and only after 500 km.
+- **Languages also live in the sheet.** Changing the language renames the sheets, headings, types and the
+  categories that came with the app, and rewrites the summary formulas. Names the user has chosen stay.
 - **Names are used in many places.** Renaming a category also changes its entries, and renaming an account
   changes the goals that follow it. A category that has entries can be hidden but not deleted.
 - **Amounts are typed in many ways.** `1 094,30`, `1.094,30 €` and `12.50` all work. `12,345` is rejected
@@ -91,9 +100,28 @@ real spreadsheet. GitHub Actions runs both sets of tests.
 
 ## Limits
 
-- One spreadsheet holds one calendar year.
+- The app shows one calendar year at a time. Starting a new year moves the old one to its own sheets.
+- Amounts are in euros.
+- The icon on the home screen is loaded from this repository.
 - Each user makes their own copy and deployment. Later changes to the code do not reach existing copies.
 - Google shows a banner above the app saying that it was made by an Apps Script user.
+
+## Suomeksi
+
+Oma talous on puhelimella käytettävä budjettisovellus. Tiedot ovat omassa Google-taulukossasi, eikä kukaan muu
+näe niitä. Tarvitset Google-tilin ja käyttöönottoon tietokoneen. Jos sait valmiin taulukon kopiointilinkin,
+tee kopio ja aloita kohdasta 3.
+
+1. Luo tyhjä Google-taulukko ja avaa **Laajennukset > Apps Script**.
+2. Korvaa tiedoston `Code.gs` sisältö tiedostolla [src/Code.gs](src/Code.gs). Lisää HTML-tiedosto nimeltä `Index`
+   ja liitä siihen [src/Index.html](src/Index.html). Tallenna molemmat.
+3. Avaa taulukossa **Laajennukset > Apps Script**, jos se ei ole jo auki. Valitse
+   **Ota käyttöön > Uusi käyttöönotto > Verkkosovellus**. Suorita nimellä "Minä" ja anna käyttöoikeus "Vain minä".
+4. Myönnä käyttöoikeus. Google varoittaa, ettei sovellusta ole vahvistettu, koska se on oma kopiosi. Valitse
+   **Lisäasetukset > Siirry**. Lupa koskee vain tätä yhtä taulukkoa.
+5. Avaa verkkosovelluksen osoite puhelimella samalla Google-tilillä ja lisää se aloitusnäyttöön.
+6. Sovellus kysyy kuukauden tulot ja menot ja tekee niistä budjetin. Kielen, kategoriat ja auton seurannan voi
+   vaihtaa asetuksista.
 
 ## Made with AI
 

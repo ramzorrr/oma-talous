@@ -1,6 +1,6 @@
 {
   "name": "oma-talous",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Personal budget app for the phone, built on Google Sheets and Apps Script",
   "scripts": {
