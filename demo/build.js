@@ -7,15 +7,15 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
-const functions = ['haeTiedot', 'tallenna', 'poistaKirjaus', 'tallennaVuosi', 'tallennaKategoria', 'poistaKategoria',
-  'tallennaTili', 'poistaTili', 'tallennaTavoite', 'poistaTavoite', 'siirra', 'tallennaSaldot'];
+const functions = ['haeTiedot', 'aloita', 'tallenna', 'poistaKirjaus', 'tallennaVuosi', 'uusiVuosi', 'tallennaKieli', 'tallennaAuto', 'tallennaKategoria',
+  'poistaKategoria', 'tallennaTili', 'poistaTili', 'tallennaTavoite', 'poistaTavoite', 'siirra', 'tallennaSaldot'];
 
 function page({ now, sample }) {
   const server = `
 (function () {
 ${read('demo/sheets-mock.js')}
 ${read('demo/sample-data.js')}
-  const app = (function ({ Date, SpreadsheetApp, LockService, Utilities }) {
+  const app = (function ({ Date, SpreadsheetApp, PropertiesService, LockService, Utilities }) {
 ${read('src/Code.gs')}
     return { ${functions.join(', ')} };
   })(createGoogleServices('${now}'));
