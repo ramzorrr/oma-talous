@@ -1,0 +1,24 @@
+name: Tidy files
+on:
+  push:
+    paths: [.github/workflows/tidy.yml]
+permissions:
+  contents: write
+jobs:
+  tidy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          mv -f Code.gs Index.html src/
+          mv -f build.js sample-data.js sheets-mock.js demo/
+          mv -f code.test.js ui.test.js test/
+          mv -f screenshots.png kissaomatalous.png docs/
+          echo H4sIAAAAAAAC/7VWbW/bNhD+7l9xxoBKfpPs1nlxshTpsGboMrTAmu5LEBS0RVmMaNIVSceG63+Tf5I/tjvKL7KTYcOw+YMlkse7h889vFMi0hQ6nbGwwGJTjOIPKuHzKLMTCcODiZqgV+gPh0f93jCKjtjR6+5JCr1u97jfr3U6nWc+aq1W67mfy0voDI777QG0ysflZQ02Py7DYMrETNiFCRpRJpKEK7gAWzh+vjMTKYQzXhihoX6Bq0KyaD3+/r0cSpZxdLId59zkXDWg4NYVquIrjuHj02O+mDw9Pj0CFzAVokArHKBlxpgC5xIuJeeqDffaWgYIUTEpnSH7nFnNoPQf1TpVjL9+/vQxMrYQaizSRfhpeM9HNmLGiLEKl6s2OpIzLgU6XsKMqYydQRdWjQZc4LH+dvf8cNvueFsYM1ZALjAGsriJFvmJ81qramTYhFn4B1H/Y8ztv4S3TZG27EbwRNtw3qigJoZzzI9i7zAVhoUNyrY/xwt5Jut56RpevYLNK+nHvzWAGW7ZNb1vDBuV/V4W7HfmMuZjbZdWDa/pXvd1v30MLf/svdnKOnfWuDCwqBeOUL3/oA23PsBdG1KnRlZoBQh/CVJPXW4Euq/CWYNZK5lZPtaFYEiZclKeI51yIgztWVX9zQ8crs3mZFfCX9WA6IybTfji6KblT48Li9K/f3pUYJmTLs81zeJY0Z2g+anLEM6EzBEX3QzAk+GQKyMmeI+EodszdMk9t1awCJoxhdkiO0jaskwpJWhfApTO7YzXDM3Utfri6EQ0uP7w/rf3N7fXd7fdOy/AIBXB7tKTlz+YyKxzG0lAyqThaxnNcC1Zk1x1dZiWMvnhmjm/de2trEwt4rJFlMZNrKibH7yTuauOkQggq6330jGZeSK8kI4H3fYpCul4cNI+WetokSXI6kZ2RNWWBRRzfeJwVYSBzoRFzl2A19EzoBhWNlJKwDBG4HdvD0NVAsvf/5l6CkFo6weZRdB7BzhIM07tZba+zmzj32dsX3SeCN8jqpw+R1GvNpMGlL2JhZR12vZjbEaFmNq3taTaSy03NnYiomd0b7AJHsysu+lRL0lP2CCKktNTPhgm+930cE/ZTg9nSTJvet12H1r06B2hYiDhhGvIse5kHM+pxo6NOegUaDzNtOJYg5Coi7eounUhw7rGCxvxb47JkD0wPMoUd0UCM1zc8LkNg6wXYMG2wkq+KYDbUtIilgUaCQN4xTQ4wxN4yFAdFDQVhbGAGi4sPDADQlleFG5qeYJQmFmo0RaQv2AlgpFGu7mNRlIbHm4uX7nmnYUBV51ffgr2lzzwQjuLFDSbMZ9M7cJ/f+xi+dVqQKBgiNF//1zgBf/mRIH7lU74WUrfIwVnyZWQ/DM6QLHYLLrXQoVfvyaiUGzC2xBEUUw3tRoRGQucTU+DXfMqQXoEUepkKqQMlzDUyeLMh8dIU8lGGJxa80aWCCrhE/0zI9HiQQ4X97vtzrTSckm4mDLC5JlV9mYx5WcQEMmxh7srcasXOB1rq0NX4Hda9YQvGEo9wg+jIgx+UB2qPajCISf6l4AdlOSEUa+0TihgRPuu0Lp05DVFf38CLbkZaKIKAAA= | base64 -d | gunzip | git apply -
+          echo "954251d92d7bf4a4a34559c44ef079ca391748923dbfb298ec1656ebbaa89c0b  src/Index.html" | sha256sum -c
+          echo "f6395db26d011d39da68bba28decf5f4c1406a6dd8ef50584f679d48289f941d  test/ui.test.js" | sha256sum -c
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          git commit -m "Move the new version into its folders"
+          git push
